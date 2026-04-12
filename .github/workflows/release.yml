@@ -79,7 +79,7 @@ jobs:
             > src-tauri/.env
 
       - name: Install JavaScript dependencies
-        run: bun install --frozen-lockfile
+        run: bun install
 
       - name: Build release DMG
         run: npm run tauri:build
