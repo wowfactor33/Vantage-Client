@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           RAW_SECRET='${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}'
-          NORMALIZED_SECRET="$(printf '%s\n' "$RAW_SECRET" | sed '/^untrusted comment:/d' | sed '/^[[:space:]]*$/d' | tail -n 1 | tr -d '\r')"
+          NORMALIZED_SECRET="$(printf '%s' "$RAW_SECRET" | tr -d '[:space:]')"
 
           if [[ -z "$NORMALIZED_SECRET" ]]; then
             echo "Failed to normalize TAURI_SIGNING_PRIVATE_KEY secret."
