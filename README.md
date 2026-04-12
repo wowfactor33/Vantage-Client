@@ -195,3 +195,67 @@ this project entirely or partially for free and even commercially. However, plea
 - You must disclose the source code of your modified work and the source code you took from this project. This means you are not allowed to use code from this project (even partially) in a closed-source (or even obfuscated) application.
 - Your modified application must also be licensed under the GPL.
 - Do the above and share your source code with everyone; just like we do.
+## macOS release build
+
+For now, Vantage is meant to be compiled locally. On macOS, the normal release command now builds the app with Tauri and then replaces the plain generated disk image with the custom Vantage-themed DMG:
+
+```bash
+npm run tauri:build
+```
+
+If you ever need the unmodified Tauri output for debugging, you can still use:
+
+```bash
+npm run tauri:build:stock
+```
+
+The release wrapper also copies the bundled Microsoft sign-in helper into the macOS app resources so packaged builds can locate it correctly at runtime.
+
+## In-app updates
+
+Vantage now includes a Tauri v2 updater flow so testers do not need to manually reinstall every build once the release feed is configured.
+
+Set these in `src-tauri/.env` for release builds:
+
+```bash
+VANTAGE_UPDATE_PUBKEY=...
+VANTAGE_UPDATE_ENDPOINTS=https://your-update-host/latest.json
+TAURI_SIGNING_PRIVATE_KEY=...
+TAURI_SIGNING_PRIVATE_KEY_PASSWORD=...
+```
+
+`tauri.conf.json` is configured to generate updater artifacts during release builds, and the Settings screen includes a manual update check / install flow.
+
+### Release feed flow
+
+1. Generate a signing key once:
+
+```bash
+npm run tauri:update:keygen
+```
+
+2. Copy the generated public key into `src-tauri/.env` as `VANTAGE_UPDATE_PUBKEY`.
+
+3. Build a release:
+
+```bash
+npm run tauri:build
+```
+
+4. Stage the updater feed:
+
+```bash
+npm run tauri:update:feed
+```
+
+That creates a `release-feed/` folder with `latest.json` plus versioned updater artifacts you can upload to any static host. If `src-tauri/Cargo.toml` already has a GitHub repository URL, the script can infer the GitHub Pages base URL automatically.
+
+For the current repository metadata, the GitHub Pages updater endpoint is:
+
+```bash
+https://wowfactor33.github.io/Vantage_Client/stable/latest.json
+```
+
+The built-in updater uses the signed updater artifacts from that feed, while the DMG remains the first-install download for users who do not have Vantage yet.
+
+More detailed GitHub Pages notes live in [`docs/github-pages-updates.md`](./docs/github-pages-updates.md).

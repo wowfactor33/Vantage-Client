@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "vantage-overseer-tag",
+  "version": "${version}",
+  "name": "Vantage Overseer Tag",
+  "description": "Renders the animated Overseer developer tag for the Vantage identity.",
+  "authors": [
+    "Vantage Client Team"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "kr.nlcsjeju.vantage.overseer.VantageOverseerClient"
+    ]
+  },
+  "mixins": [
+    "vantage-overseer-tag.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "fabric-api": "*",
+    "minecraft": "1.20.1"
+  }
+}
