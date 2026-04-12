@@ -77,6 +77,12 @@
     }
   },
   "plugins": {
-    "store": null
+    "store": null,
+    "updater": {
+      "pubkey": "$VANTAGE_UPDATE_PUBKEY",
+      "endpoints": [
+        "https://wowfactor33.github.io/Vantage-Client/stable/latest.json"
+      ]
+    }
   }
 }
