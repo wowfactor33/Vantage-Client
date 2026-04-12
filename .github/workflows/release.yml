@@ -1,0 +1,136 @@
+name: Release Vantage Client
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag to release, for example v1.0.1"
+        required: true
+      release_name:
+        description: "Optional release title"
+        required: false
+      release_notes:
+        description: "Optional release notes"
+        required: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref_name || github.event.inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  release-macos:
+    runs-on: macos-14
+    env:
+      CARGO_TERM_COLOR: always
+      VANTAGE_UPDATE_ENDPOINTS: https://wowfactor33.github.io/Vantage-Client/stable/latest.json
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+            NAME="${{ github.event.inputs.release_name }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            NAME=""
+          fi
+
+          if [[ -z "$NAME" ]]; then
+            NAME="Vantage Client ${TAG}"
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Write updater environment
+        shell: bash
+        run: |
+          printf '%s\n' \
+            "VANTAGE_UPDATE_PUBKEY=${{ secrets.VANTAGE_UPDATE_PUBKEY }}" \
+            "VANTAGE_UPDATE_ENDPOINTS=https://wowfactor33.github.io/Vantage-Client/stable/latest.json" \
+            > src-tauri/.env
+
+      - name: Install JavaScript dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build release DMG
+        run: npm run tauri:build
+
+      - name: Prepare release notes
+        shell: bash
+        run: |
+          if [[ -n "${{ github.event.inputs.release_notes }}" ]]; then
+            printf '%s\n' "${{ github.event.inputs.release_notes }}" > release-notes.txt
+          else
+            printf '%s\n' \
+              "Vantage Client ${{ steps.meta.outputs.tag }}" \
+              "" \
+              "- macOS DMG build" \
+              "- GitHub Pages updater feed refresh" \
+              "- Signed updater artifacts for in-app updates" \
+              > release-notes.txt
+          fi
+
+      - name: Stage updater feed
+        run: node ./scripts/prepare-updater-release.mjs --notes-file release-notes.txt
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vantage-release-${{ steps.meta.outputs.tag }}
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/**/*.sig
+            src-tauri/target/release/bundle/**/*.tar.gz
+            release-feed/**
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.name }}
+          body_path: release-notes.txt
+          files: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/**/*.sig
+            src-tauri/target/release/bundle/**/*.tar.gz
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload updater feed to Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: release-feed
+
+      - name: Deploy updater feed
+        uses: actions/deploy-pages@v4

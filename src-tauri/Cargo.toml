@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Vantage Client - The ultimate Minecraft PvP Launcher"
 authors = ["Vantage Client Team"]
 license = "GPL-3.0"
-repository = "https://github.com/wowfactor33/Vantage_Client"
+repository = "https://github.com/wowfactor33/Vantage-Client"
 edition = "2021"
 
 [lib]

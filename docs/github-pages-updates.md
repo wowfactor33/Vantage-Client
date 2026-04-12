@@ -6,9 +6,9 @@ Vantage can use GitHub Pages as a free static host for the updater feed.
 
 For the repository configured in `src-tauri/Cargo.toml`:
 
-- Repository: `wowfactor33/Vantage_Client`
-- GitHub Pages base URL: `https://wowfactor33.github.io/Vantage_Client`
-- Stable updater endpoint: `https://wowfactor33.github.io/Vantage_Client/stable/latest.json`
+- Repository: `wowfactor33/Vantage-Client`
+- GitHub Pages base URL: `https://wowfactor33.github.io/Vantage-Client`
+- Stable updater endpoint: `https://wowfactor33.github.io/Vantage-Client/stable/latest.json`
 
 ## One-time setup
 
@@ -50,7 +50,7 @@ That folder includes:
 Set this in `src-tauri/.env`:
 
 ```bash
-VANTAGE_UPDATE_ENDPOINTS=https://wowfactor33.github.io/Vantage_Client/stable/latest.json
+VANTAGE_UPDATE_ENDPOINTS=https://wowfactor33.github.io/Vantage-Client/stable/latest.json
 ```
 
 And keep your public key there too:

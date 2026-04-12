@@ -113,8 +113,8 @@ Requirements:
 - Bun
 
 ```bash
-git clone https://github.com/wowfactor33/Vantage_Client
-cd Vantage_Client
+git clone https://github.com/wowfactor33/Vantage-Client
+cd Vantage-Client
 bun install
 bun run tauri dev
 ```
@@ -253,9 +253,31 @@ That creates a `release-feed/` folder with `latest.json` plus versioned updater 
 For the current repository metadata, the GitHub Pages updater endpoint is:
 
 ```bash
-https://wowfactor33.github.io/Vantage_Client/stable/latest.json
+https://wowfactor33.github.io/Vantage-Client/stable/latest.json
 ```
 
 The built-in updater uses the signed updater artifacts from that feed, while the DMG remains the first-install download for users who do not have Vantage yet.
+
+## GitHub releases
+
+This repository is now structured so source code stays in Git, while large build outputs should go to GitHub Releases instead of being committed directly into the repository.
+
+If you want a cleaner public release flow, use the GitHub Actions workflow in:
+
+```text
+.github/workflows/release.yml
+```
+
+That workflow is meant to:
+
+- build the macOS release bundle
+- upload the DMG as a GitHub Release asset
+- publish the updater feed to GitHub Pages
+
+More setup notes are in:
+
+```text
+docs/github-releases.md
+```
 
 More detailed GitHub Pages notes live in [`docs/github-pages-updates.md`](./docs/github-pages-updates.md).
