@@ -31,7 +31,6 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       VANTAGE_UPDATE_ENDPOINTS: https://wowfactor33.github.io/Vantage-Client/stable/latest.json
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
     steps:
       - name: Check out source
@@ -77,18 +76,13 @@ jobs:
             "VANTAGE_UPDATE_ENDPOINTS=https://wowfactor33.github.io/Vantage-Client/stable/latest.json" \
             > src-tauri/.env
 
-      - name: Write signing key file
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/vantage-signing"
-          printf '%s' "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}" > "$RUNNER_TEMP/vantage-signing/updater.key"
-          chmod 600 "$RUNNER_TEMP/vantage-signing/updater.key"
-          echo "TAURI_SIGNING_PRIVATE_KEY_PATH=$RUNNER_TEMP/vantage-signing/updater.key" >> "$GITHUB_ENV"
-
       - name: Install JavaScript dependencies
         run: bun install
 
       - name: Build release DMG
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri:build
 
       - name: Prepare release notes
