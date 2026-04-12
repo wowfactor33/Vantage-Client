@@ -158,22 +158,32 @@ function buildIndexHtml({ version, channel, latestUrl, notes, platforms }) {
 `;
 }
 
-function inferPlatform(fileName) {
+function normalizeArch(arch) {
+  if (arch === 'arm64') return 'aarch64';
+  if (arch === 'x64') return 'x86_64';
+  return arch;
+}
+
+function inferPlatform(filePath, fileName) {
   const lower = fileName.toLowerCase();
+  const normalizedArch = normalizeArch(process.arch);
 
   if (lower.endsWith('.app.tar.gz')) {
     if (lower.includes('aarch64') || lower.includes('arm64')) return 'darwin-aarch64';
     if (lower.includes('x64') || lower.includes('x86_64')) return 'darwin-x86_64';
+    return `darwin-${normalizedArch}`;
   }
 
   if (lower.endsWith('.appimage.tar.gz')) {
     if (lower.includes('aarch64') || lower.includes('arm64')) return 'linux-aarch64';
     if (lower.includes('x64') || lower.includes('x86_64')) return 'linux-x86_64';
+    return `linux-${normalizedArch}`;
   }
 
   if (lower.endsWith('.nsis.zip') || lower.endsWith('.msi.zip')) {
     if (lower.includes('aarch64') || lower.includes('arm64')) return 'windows-aarch64';
     if (lower.includes('x64') || lower.includes('x86_64')) return 'windows-x86_64';
+    return `windows-${normalizedArch}`;
   }
 
   return null;
@@ -191,7 +201,7 @@ function collectUpdaterArtifacts(dirPath, entries = []) {
       continue;
     }
 
-    const platform = inferPlatform(entry.name);
+    const platform = inferPlatform(entryPath, entry.name);
     if (!platform) {
       continue;
     }
