@@ -76,12 +76,28 @@ jobs:
             "VANTAGE_UPDATE_ENDPOINTS=https://wowfactor33.github.io/Vantage-Client/stable/latest.json" \
             > src-tauri/.env
 
+      - name: Normalize signing secret
+        shell: bash
+        run: |
+          RAW_SECRET='${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}'
+          NORMALIZED_SECRET="$(printf '%s\n' "$RAW_SECRET" | sed '/^untrusted comment:/d' | sed '/^[[:space:]]*$/d' | tail -n 1 | tr -d '\r')"
+
+          if [[ -z "$NORMALIZED_SECRET" ]]; then
+            echo "Failed to normalize TAURI_SIGNING_PRIVATE_KEY secret."
+            exit 1
+          fi
+
+          {
+            echo "TAURI_SIGNING_PRIVATE_KEY<<EOF"
+            printf '%s\n' "$NORMALIZED_SECRET"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+
       - name: Install JavaScript dependencies
         run: bun install
 
       - name: Build release DMG
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri:build
 
