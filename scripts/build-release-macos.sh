@@ -9,6 +9,50 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   exit 1
 fi
 
+TAURI_CONFIG="$ROOT_DIR/src-tauri/tauri.conf.json"
+TAURI_ENV="$ROOT_DIR/src-tauri/.env"
+TAURI_CONFIG_BACKUP=""
+
+restore_tauri_config() {
+  if [[ -n "$TAURI_CONFIG_BACKUP" && -f "$TAURI_CONFIG_BACKUP" ]]; then
+    mv "$TAURI_CONFIG_BACKUP" "$TAURI_CONFIG"
+  fi
+}
+
+trap restore_tauri_config EXIT
+
+if [[ -f "$TAURI_ENV" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$TAURI_ENV"
+  set +a
+fi
+
+if [[ -n "${VANTAGE_UPDATE_PUBKEY:-}" ]]; then
+  NORMALIZED_PUBKEY="$(printf '%s' "$VANTAGE_UPDATE_PUBKEY" | tr -cd 'A-Za-z0-9+/=')"
+  if [[ -z "$NORMALIZED_PUBKEY" ]]; then
+    echo "VANTAGE_UPDATE_PUBKEY was provided, but it became empty after normalization."
+    exit 1
+  fi
+
+  TAURI_CONFIG_BACKUP="$(mktemp "$ROOT_DIR/src-tauri/tauri.conf.json.backup.XXXXXX")"
+  cp "$TAURI_CONFIG" "$TAURI_CONFIG_BACKUP"
+
+  python3 - "$TAURI_CONFIG" "$NORMALIZED_PUBKEY" <<'PY'
+import json
+import pathlib
+import sys
+
+config_path = pathlib.Path(sys.argv[1])
+pubkey = sys.argv[2]
+config = json.loads(config_path.read_text())
+plugins = config.setdefault("plugins", {})
+updater = plugins.setdefault("updater", {})
+updater["pubkey"] = pubkey
+config_path.write_text(json.dumps(config, indent=2) + "\n")
+PY
+fi
+
 echo "Building Vantage with Tauri..."
 npx tauri build "$@"
 
