@@ -23,9 +23,10 @@ use tokio::{
 };
 use url::Url;
 
-const DEFAULT_AUTH_SERVICE_URL: &str = "http://localhost:8787";
+const LOCAL_AUTH_SERVICE_URL: &str = "http://localhost:8787";
 const BUNDLED_AUTH_SERVICE_URL: Option<&str> = option_env!("VANTAGE_AUTH_SERVICE_URL");
-const AUTH_SERVICE_COMPLETE_URL: &str = "https://auth.vantage.local/complete";
+const DEFAULT_AUTH_SERVICE_COMPLETE_URL: &str = "https://auth.vantage.local/complete";
+const BUNDLED_AUTH_SERVICE_COMPLETE_URL: Option<&str> = option_env!("VANTAGE_AUTH_SERVICE_COMPLETE_URL");
 const MANUAL_VERIFICATION_WINDOW_DAYS: i64 = 90;
 const AUTH_SUCCESS_EVENT: &str = "ms-auth-success";
 const AUTH_ERROR_EVENT: &str = "ms-auth-error";
@@ -245,7 +246,7 @@ pub async fn initiate_ms_auth(app: AppHandle, data_dir: PathBuf, _client_id: &st
     let launcher_state = uuid::Uuid::new_v4().to_string();
     let auth_url = build_service_start_url(&launcher_state)?;
     let (tx, rx) = mpsc::unbounded_channel::<Result<String, String>>();
-    let redirect_prefix = AUTH_SERVICE_COMPLETE_URL.to_string();
+    let redirect_prefix = auth_service_complete_url();
     let expected_state = launcher_state.clone();
     let sent = Arc::new(Mutex::new(false));
     let sent_flag = Arc::clone(&sent);
@@ -435,7 +436,22 @@ fn auth_service_base_url() -> String {
                 .filter(|value| !value.is_empty())
                 .map(ToOwned::to_owned)
         })
-        .unwrap_or_else(|| DEFAULT_AUTH_SERVICE_URL.to_string())
+        .unwrap_or_else(|| LOCAL_AUTH_SERVICE_URL.to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
+fn auth_service_complete_url() -> String {
+    std::env::var("VANTAGE_AUTH_SERVICE_COMPLETE_URL")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| {
+            BUNDLED_AUTH_SERVICE_COMPLETE_URL
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(ToOwned::to_owned)
+        })
+        .unwrap_or_else(|| DEFAULT_AUTH_SERVICE_COMPLETE_URL.to_string())
         .trim_end_matches('/')
         .to_string()
 }
@@ -473,6 +489,13 @@ async fn ensure_auth_service_listener() -> Result<(bool, AuthServiceHealth)> {
         return Ok(health);
     }
 
+    if !using_local_auth_service() {
+        bail!(
+            "Vantage could not reach the hosted sign-in service at {}. Check that your deployed auth service is online and that VANTAGE_AUTH_SERVICE_URL points to it.",
+            auth_service_base_url()
+        );
+    }
+
     try_start_local_auth_service()?;
 
     for _ in 0..AUTH_SERVICE_BOOT_ATTEMPTS {
@@ -482,7 +505,9 @@ async fn ensure_auth_service_listener() -> Result<(bool, AuthServiceHealth)> {
         }
     }
 
-    bail!("Vantage could not reach the sign-in service. Try again in a moment.")
+    bail!(
+        "Vantage could not reach the sign-in service. For local development, run `npm run auth:dev`. For packaged builds, set VANTAGE_AUTH_SERVICE_URL to your hosted auth service."
+    )
 }
 
 async fn fetch_auth_service_health() -> Result<(bool, AuthServiceHealth)> {
@@ -605,7 +630,7 @@ fn resolve_local_auth_service_script() -> Result<(PathBuf, PathBuf)> {
 }
 
 fn using_local_auth_service() -> bool {
-    auth_service_base_url() == DEFAULT_AUTH_SERVICE_URL
+    auth_service_base_url() == LOCAL_AUTH_SERVICE_URL
 }
 
 fn build_service_start_url(launcher_state: &str) -> Result<Url> {

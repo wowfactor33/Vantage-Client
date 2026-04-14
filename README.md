@@ -209,7 +209,15 @@ If you ever need the unmodified Tauri output for debugging, you can still use:
 npm run tauri:build:stock
 ```
 
-The release wrapper also copies the bundled Microsoft sign-in helper into the macOS app resources so packaged builds can locate it correctly at runtime.
+Before building a tester or release `.dmg`, set `VANTAGE_AUTH_SERVICE_URL` in [`src-tauri/.env`](/Users/wesley/Downloads/files/src-tauri/.env.example) so the packaged app knows which hosted Microsoft sign-in service to use.
+
+## Hosted Microsoft sign-in
+
+Packaged Vantage builds are now expected to use a hosted auth helper instead of a local `localhost:8787` listener.
+
+- Free hosting guide: [`docs/hosted-auth-service.md`](/Users/wesley/Downloads/files/docs/hosted-auth-service.md)
+- Service source: [`services/vantage-auth-service`](/Users/wesley/Downloads/files/services/vantage-auth-service/README.md)
+- Render blueprint: [`render.yaml`](/Users/wesley/Downloads/files/render.yaml)
 
 ## In-app updates
 

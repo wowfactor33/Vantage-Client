@@ -62,17 +62,6 @@ if [[ -z "${APP_BUNDLE}" ]]; then
   exit 1
 fi
 
-AUTH_RESOURCE_DIR="$APP_BUNDLE/Contents/Resources/services/vantage-auth-service"
-mkdir -p "$AUTH_RESOURCE_DIR"
-cp "$ROOT_DIR/services/vantage-auth-service/server.mjs" "$AUTH_RESOURCE_DIR/server.mjs"
-cp "$ROOT_DIR/services/vantage-auth-service/package.json" "$AUTH_RESOURCE_DIR/package.json"
-if [[ -f "$ROOT_DIR/services/vantage-auth-service/.env.example" ]]; then
-  cp "$ROOT_DIR/services/vantage-auth-service/.env.example" "$AUTH_RESOURCE_DIR/.env.example"
-fi
-if [[ -f "$ROOT_DIR/services/vantage-auth-service/README.md" ]]; then
-  cp "$ROOT_DIR/services/vantage-auth-service/README.md" "$AUTH_RESOURCE_DIR/README.md"
-fi
-
 STOCK_DMG="$(find "$ROOT_DIR/src-tauri/target/release/bundle/dmg" -maxdepth 1 -name '*.dmg' -print | head -n 1)"
 if [[ -z "${STOCK_DMG}" ]]; then
   echo "Could not find the stock DMG emitted by Tauri."
